@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>सरल उत्तर — हिंदी AI सवाल-जवाब</title>
+  <meta name="description" content="अपना सवाल लिखें और AI से हिंदी में तुरंत छोटा जवाब पाएँ।" />
+  <meta name="theme-color" content="#0F4C81" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F4C81'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E0%A4%B8%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #F7F8FA;
+      --surface: #FFFFFF;
+      --border: #E4E7EC;
+      --text: #101828;
+      --muted: #475467;
+      --subtle: #667085;
+      --accent: #0F4C81;
+      --accent-hover: #0C3D68;
+      --accent-soft: #EEF4FA;
+      --danger-bg: #FEF3F2;
+      --danger-border: #FECDCA;
+      --danger-text: #B42318;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 56px;
+      padding: 0 16px;
+      background: rgba(247, 248, 250, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      font-family: "Tiro Devanagari Hindi", "Noto Sans Devanagari", serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .clear-btn {
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      border-color: #CBD5E1;
+    }
+
+    .clear-btn[hidden] {
+      display: none;
+    }
+
+    main {
+      flex: 1;
+      padding: 20px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .empty-state {
+      margin: auto 0;
+      padding: 16px 0;
+      text-align: left;
+    }
+
+    .empty-state h1 {
+      font-family: "Tiro Devanagari Hindi", "Noto Sans Devanagari", serif;
+      font-size: clamp(28px, 6vw, 36px);
+      line-height: 1.3;
+      font-weight: 400;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .suggestions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 560px) {
+      .suggestions {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .suggestion-btn {
+      min-height: 46px;
+      padding: 12px 14px;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .suggestion-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .entry {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: riseIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .entry { animation: none; }
+    }
+
+    .question-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .divider {
+      height: 1px;
+      background: #F2F4F7;
+    }
+
+    .answer-text {
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .entry-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 2px;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .copy-btn {
+      min-height: 36px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .error-box {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.55;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .error-box[hidden] {
+      display: none;
+    }
+
+    .retry-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--danger-text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .loading-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 6px 0;
+    }
+
+    .skeleton {
+      height: 14px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #F2F4F7 25%, #E4E7EC 50%, #F2F4F7 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s ease-in-out infinite;
+    }
+
+    .skeleton.short { width: 65%; }
+
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+
+    .composer-wrap {
+      position: sticky;
+      bottom: 0;
+      padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+      background: rgba(247, 248, 250, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+    }
+
+    form {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 8px 8px 14px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    form:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+
+    textarea {
+      flex: 1;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 16px;
+      line-height: 1.5;
+      max-height: 120px;
+      min-height: 28px;
+      padding: 6px 0;
+    }
+
+    textarea::placeholder {
+      color: #98A2B3;
+    }
+
+    .send-btn {
+      min-height: 44px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 150ms ease, transform 100ms ease;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .send-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .hint-row {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--subtle);
+      font-variant-numeric: tabular-nums;
+      padding: 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">सरल उत्तर</div>
+      <button type="button" class="clear-btn" id="clearBtn" hidden>साफ़ करें</button>
+    </header>
+
+    <main>
+      <section class="empty-state" id="emptyState">
+        <h1>अपना सवाल लिखें, हिंदी में छोटा जवाब पाएँ</h1>
+        <p>पढ़ाई, विज्ञान, रोज़मर्रा के काम या जानकारी से जुड़ा कोई भी सवाल पूछें।</p>
+        <div class="suggestions" id="suggestions">
+          <button type="button" class="suggestion-btn" data-q="सूरज पूर्व दिशा से क्यों उगता है?">सूरज पूर्व दिशा से क्यों उगता है?</button>
+          <button type="button" class="suggestion-btn" data-q="UPI कैसे काम करता है?">UPI कैसे काम करता है?</button>
+          <button type="button" class="suggestion-btn" data-q="अच्छी नींद लाने के 3 आसान उपाय बताओ।">अच्छी नींद लाने के 3 आसान उपाय बताओ।</button>
+          <button type="button" class="suggestion-btn" data-q="अदरक वाली चाय बनाने का सरल तरीका क्या है?">अदरक वाली चाय बनाने का सरल तरीका क्या है?</button>
+        </div>
+      </section>
+
+      <div class="feed" id="feed" aria-live="polite"></div>
+
+      <div class="error-box" id="errorBox" role="alert" hidden>
+        <span id="errorText"></span>
+        <button type="button" class="retry-btn" id="retryBtn">फिर से पूछें</button>
+      </div>
+    </main>
+
+    <div class="composer-wrap">
+      <form id="askForm">
+        <textarea
+          id="questionInput"
+          rows="1"
+          maxlength="500"
+          placeholder="यहाँ अपना सवाल लिखें..."
+          aria-label="अपना सवाल लिखें"
+        ></textarea>
+        <button type="submit" class="send-btn" id="sendBtn">पूछें</button>
+      </form>
+      <div class="hint-row">
+        <span>जवाब 2–3 छोटे वाक्यों में मिलेगा</span>
+        <span id="charCount">0/500</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "saral_uttar_history_v1";
+    const MAX_LEN = 500;
+
+    const form = document.getElementById("askForm");
+    const input = document.getElementById("questionInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const feed = document.getElementById("feed");
+    const emptyState = document.getElementById("emptyState");
+    const clearBtn = document.getElementById("clearBtn");
+    const errorBox = document.getElementById("errorBox");
+    const errorText = document.getElementById("errorText");
+    const retryBtn = document.getElementById("retryBtn");
+    const charCount = document.getElementById("charCount");
+    const suggestions = document.getElementById("suggestions");
+
+    let items = [];
+    let isLoading = false;
+    let lastFailedQuestion = "";
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) items = JSON.parse(raw) || [];
+      } catch {
+        items = [];
+      }
+      render();
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 20)));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function formatTime(iso) {
+      try {
+        return new Date(iso).toLocaleTimeString("hi-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      } catch {
+        return "";
+      }
+    }
+
+    function showError(msg, question) {
+      lastFailedQuestion = question || "";
+      errorText.textContent = msg;
+      retryBtn.hidden = !lastFailedQuestion;
+      errorBox.hidden = false;
+    }
+
+    function hideError() {
+      errorBox.hidden = true;
+      errorText.textContent = "";
+      lastFailedQuestion = "";
+    }
+
+    function resizeTextarea() {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 120) + "px";
+      charCount.textContent = input.value.length + "/" + MAX_LEN;
+    }
+
+    function render() {
+      emptyState.hidden = items.length > 0 || isLoading;
+      clearBtn.hidden = items.length === 0 && !isLoading;
+      feed.innerHTML = "";
+
+      if (isLoading) {
+        const loadingCard = document.createElement("article");
+        loadingCard.className = "entry";
+        loadingCard.innerHTML = `
+          <div class="question-text">${escapeHtml(lastFailedQuestion || "आपका सवाल...")}</div>
+          <div class="divider"></div>
+          <div class="loading-row" aria-label="जवाब तैयार हो रहा है">
+            <div class="skeleton"></div>
+            <div class="skeleton short"></div>
+          </div>
+        `;
+        feed.appendChild(loadingCard);
+      }
+
+      for (const item of items) {
+        const card = document.createElement("article");
+        card.className = "entry";
+
+        const q = document.createElement("div");
+        q.className = "question-text";
+        q.textContent = item.question;
+
+        const div = document.createElement("div");
+        div.className = "divider";
+
+        const a = document.createElement("div");
+        a.className = "answer-text";
+        a.textContent = item.answer;
+
+        const footer = document.createElement("div");
+        footer.className = "entry-footer";
+
+        const meta = document.createElement("span");
+        meta.className = "meta";
+        meta.textContent = formatTime(item.createdAt);
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-btn";
+        copyBtn.textContent = "कॉपी करें";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(item.answer);
+            copyBtn.textContent = "कॉपी हो गया";
+            setTimeout(() => { copyBtn.textContent = "कॉपी करें"; }, 1800);
+          } catch {
+            copyBtn.textContent = "असफल";
+            setTimeout(() => { copyBtn.textContent = "कॉपी करें"; }, 1800);
+          }
+        });
+
+        footer.append(meta, copyBtn);
+        card.append(q, div, a, footer);
+        feed.appendChild(card);
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function askQuestion(rawQuestion) {
+      const question = rawQuestion.trim();
+      if (!question || isLoading) return;
+
+      hideError();
+      isLoading = true;
+      lastFailedQuestion = question;
+      sendBtn.disabled = true;
+      input.disabled = true;
+      render();
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+
+        const data = await res.json().catch(() => null);
+
+        if (!res.ok || !data?.answer) {
+          throw new Error(data?.error || "जवाब नहीं मिल सका। कृपया फिर से कोशिश करें।");
+        }
+
+        items.unshift({
+          question,
+          answer: data.answer,
+          createdAt: new Date().toISOString(),
+        });
+        saveHistory();
+        input.value = "";
+        resizeTextarea();
+        lastFailedQuestion = "";
+      } catch (err) {
+        showError(
+          err instanceof Error ? err.message : "नेटवर्क समस्या आई। कृपया फिर से कोशिश करें।",
+          question
+        );
+      } finally {
+        isLoading = false;
+        sendBtn.disabled = false;
+        input.disabled = false;
+        render();
+        input.focus();
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      askQuestion(input.value);
+    });
+
+    input.addEventListener("input", resizeTextarea);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        askQuestion(input.value);
+      }
+    });
+
+    suggestions.addEventListener("click", (e) => {
+      const btn = e.target.closest(".suggestion-btn");
+      if (!btn) return;
+      const q = btn.getAttribute("data-q") || "";
+      input.value = q;
+      resizeTextarea();
+      askQuestion(q);
+    });
+
+    retryBtn.addEventListener("click", () => {
+      if (lastFailedQuestion) askQuestion(lastFailedQuestion);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      items = [];
+      saveHistory();
+      hideError();
+      render();
+      input.focus();
+    });
+
+    loadHistory();
+  </script>
+</body>
+</html>
