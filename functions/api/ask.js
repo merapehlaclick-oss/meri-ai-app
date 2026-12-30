@@ -1,131 +1,102 @@
-const SYSTEM_INSTRUCTION =
-  "आप एक मददगार सहायक हैं। हर सवाल का जवाब हमेशा सरल, स्पष्ट और बहुत छोटा (2 से 3 वाक्यों में) शुद्ध हिंदी में दें। अनावश्यक भूमिका, मार्कडाउन चिह्न या लंबे पैराग्राफ न लिखें।";
-
-const MAX_QUESTION_LENGTH = 500;
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
-const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const GEMINI_API_URL =
+  "https://generativelanguage.googleapis.com/v1beta/interactions";
+const MAX_QUESTION_LENGTH = 500;
 
-function jsonResponse(payload, status = 200) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-    },
-  });
-}
+const SYSTEM_INSTRUCTION = `तुम एक धैर्यवान हिंदी लैपटॉप शिक्षक हो जो बिल्कुल नए यूज़र को सिखाते हो।
+हमेशा केवल शुद्ध JSON लौटाओ (कोई markdown या backticks नहीं):
+{"reply":"2 छोटे सरल हिंदी वाक्य","shape":"circle","x":50,"y":50,"label":"छोटा नाम"}
+नियम:
+- shape केवल "circle" या "arrow" रखो।
+- x और y 12 से 88 के बीच की संख्या रखो, जो 100x62 लैपटॉप चित्र पर सही जगह दिखाए:
+  ढक्कन का खाँचा: x=50, y=56
+  पावर बटन (ऊपर दायाँ कोना): x=78, y=42
+  टचपैड (नीचे बीच में): x=50, y=55
+  स्क्रीन के बीच (Chrome/ऐप्स): x=48, y=26
+  Start बटन (नीचे बायाँ कोना स्क्रीन पर): x=24, y=36
+  Wi-Fi/बैटरी निशान (नीचे दायाँ कोना स्क्रीन पर): x=76, y=36
+- reply में तकनीकी अंग्रेज़ी से बचो और आसान बोलचाल की हिंदी लिखो।`;
 
-function extractAnswer(data) {
+function extractText(data) {
   if (typeof data?.output_text === "string" && data.output_text.trim()) {
     return data.output_text.trim();
   }
-
   if (Array.isArray(data?.steps)) {
     const parts = [];
     for (const step of data.steps) {
-      if (step?.type === "model_output" && Array.isArray(step.content)) {
-        for (const block of step.content) {
-          if (block?.type === "text" && typeof block.text === "string") {
-            parts.push(block.text);
-          }
+      if (step?.type === "model_output" && Array.isArray(step?.content)) {
+        for (const item of step.content) {
+          if (item?.type === "text" && item?.text) parts.push(item.text);
         }
       }
     }
-    const joined = parts.join("").trim();
-    if (joined) return joined;
+    return parts.join("").trim();
   }
-
   return "";
 }
 
-export async function onRequestPost(context) {
-  const { request, env } = context;
-
-  const apiKey = env?.GEMINI_API_KEY;
-  if (!apiKey || typeof apiKey !== "string" || !apiKey.trim()) {
-    return jsonResponse(
-      { error: "सर्वर पर GEMINI_API_KEY कॉन्फ़िगर नहीं है। Cloudflare Pages Settings में Secret जोड़ें।" },
-      500
-    );
-  }
-
-  let body;
+function parseGuide(rawText) {
+  const cleaned = rawText
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
   try {
-    body = await request.json();
+    const parsed = JSON.parse(cleaned);
+    const x = Math.min(88, Math.max(12, Number(parsed.x) || 50));
+    const y = Math.min(58, Math.max(12, Number(parsed.y) || 28));
+    return {
+      reply: String(parsed.reply || "चित्र पर लाल निशान देखिए।").slice(0, 400),
+      shape: parsed.shape === "arrow" ? "arrow" : "circle",
+      x,
+      y,
+      label: String(parsed.label || "यहाँ देखें").slice(0, 30)
+    };
   } catch {
-    return jsonResponse({ error: "अमान्य अनुरोध। कृपया सही JSON डेटा भेजें।" }, 400);
-  }
-
-  const question = typeof body?.question === "string" ? body.question.trim() : "";
-
-  if (!question) {
-    return jsonResponse({ error: "कृपया पहले अपना सवाल लिखें।" }, 400);
-  }
-
-  if (question.length > MAX_QUESTION_LENGTH) {
-    return jsonResponse(
-      { error: `सवाल बहुत लंबा है। कृपया ${MAX_QUESTION_LENGTH} अक्षरों से छोटा सवाल पूछें।` },
-      400
-    );
-  }
-
-  try {
-    const geminiRes = await fetch(GEMINI_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey.trim(),
-      },
-      body: JSON.stringify({
-        model: GEMINI_MODEL,
-        input: question,
-        system_instruction: SYSTEM_INSTRUCTION,
-        generation_config: {
-          thinking_level: "minimal",
-        },
-        store: false,
-      }),
-    });
-
-    const data = await geminiRes.json().catch(() => null);
-
-    if (!geminiRes.ok) {
-      const upstreamStatus = geminiRes.status;
-      if (upstreamStatus === 400 || upstreamStatus === 403) {
-        return jsonResponse(
-          { error: "Gemini API कुंजी अमान्य है या अनुमति नहीं है। कृपया Settings में जाँचें।" },
-          upstreamStatus
-        );
-      }
-      if (upstreamStatus === 429) {
-        return jsonResponse(
-          { error: "अभी बहुत ज़्यादा अनुरोध आ रहे हैं। कृपया थोड़ी देर बाद फिर कोशिश करें।" },
-          429
-        );
-      }
-      return jsonResponse(
-        { error: "जवाब पाने में समस्या आई। कृपया थोड़ी देर बाद दोबारा कोशिश करें।" },
-        502
-      );
-    }
-
-    const answer = extractAnswer(data);
-    if (!answer) {
-      return jsonResponse(
-        { error: "AI से खाली जवाब मिला। कृपया सवाल को थोड़ा अलग तरीके से पूछें।" },
-        502
-      );
-    }
-
-    return jsonResponse({ answer }, 200);
-  } catch {
-    return jsonResponse(
-      { error: "नेटवर्क त्रुटि हुई। कृपया इंटरनेट जाँचें और दोबारा कोशिश करें।" },
-      502
-    );
+    return {
+      reply: rawText.slice(0, 400) || "चित्र पर लाल निशान देखिए।",
+      shape: "circle",
+      x: 50,
+      y: 28,
+      label: "यहाँ देखें"
+    };
   }
 }
 
-export async function onRequest() {
-  return jsonResponse({ error: "केवल POST अनुरोध की अनुमति है।" }, 405);
+export async function onRequestPost({ request, env }) {
+  try {
+    const body = await request.json();
+    const prompt = String(body?.prompt || "").trim().slice(0, MAX_QUESTION_LENGTH);
+    if (!prompt) {
+      return Response.json({ error: "कृपया सवाल लिखें या बोलें।" }, { status: 400 });
+    }
+    if (!env.GEMINI_API_KEY) {
+      return Response.json({ error: "API key सेट नहीं है।" }, { status: 500 });
+    }
+
+    const apiRes = await fetch(GEMINI_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": env.GEMINI_API_KEY
+      },
+      body: JSON.stringify({
+        model: GEMINI_MODEL,
+        system_instruction: SYSTEM_INSTRUCTION,
+        input: prompt
+      })
+    });
+
+    const data = await apiRes.json();
+    if (!apiRes.ok) {
+      return Response.json(
+        { error: data?.error?.message || "जवाब लाने में दिक्कत आई।" },
+        { status: apiRes.status }
+      );
+    }
+
+    const guide = parseGuide(extractText(data));
+    return Response.json(guide);
+  } catch {
+    return Response.json({ error: "रिक्वेस्ट पढ़ने में दिक्कत आई।" }, { status: 400 });
+  }
 }
