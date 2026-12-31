@@ -91,6 +91,7 @@
 
       <div id="stepTitle" class="step-title"></div>
       <p id="replyText" class="reply"></p>
+      <img id="stepImg" style="width:100%;display:none">
 
       <div class="row">
         <button id="prevBtn">पिछला</button>
@@ -1341,6 +1342,7 @@
     function renderGuide(item, autoSpeak = false) {
       stepTitle.textContent = item.title || "AI गाइड";
       replyText.textContent = item.reply || "";
+      stepImg.src=item.img||"";stepImg.style.display=item.img?"block":"none";
       const x = item.x;
       const y = item.y;
       const labelY = y > 22 ? y - 9 : y + 11;
