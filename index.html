@@ -1344,7 +1344,7 @@
     function renderGuide(item, autoSpeak = false) {
       stepTitle.textContent = item.title || "AI गाइड";
       replyText.textContent = item.reply || "";
-      stepImg.src=item.img||"";stepImg.style.display=item.img?"block":"none";
+      stepImg.src=item.img||"";stepImg.style.display=item.img?"block":"none";;document.querySelector(".stage").style.display=item.img?"none":"";
       const x = item.x;
       const y = item.y;
       const labelY = y > 22 ? y - 9 : y + 11;
