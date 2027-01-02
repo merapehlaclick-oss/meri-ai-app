@@ -1,4 +1,4 @@
-const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_MODEL = "gemini-3.5-flash-lite"; 
 const GEMINI_API_URL =
   "https://generativelanguage.googleapis.com/v1beta/interactions";
 const MAX_QUESTION_LENGTH = 500;
