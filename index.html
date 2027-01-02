@@ -1346,7 +1346,7 @@
       window.speechSynthesis.speak(u);
     }
 
-    function renderGuide(item, autoSpeak = false) {
+   let currentItems = LESSONS; function renderGuide(item, autoSpeak = false) {
       stepTitle.textContent = item.title || "AI गाइड";
       replyText.textContent = item.reply || "";
       stepImg.src=item.img||"";stepImg.style.display=item.img?"block":"none";;document.querySelector(".stage").style.visibility=item.img?"none":"";
@@ -1365,12 +1365,12 @@
     }
 
     document.getElementById("prevBtn").onclick = () => {
-      index = (index - 1 + LESSONS.length) % LESSONS.length;
-      renderGuide(LESSONS[index], true);
+      index = (index - 1 + currentItems.length) % currentItems.length;
+      renderGuide(currentItems[index], true);
     };
     document.getElementById("nextBtn").onclick = () => {
-      index = (index + 1) % LESSONS.length;
-      renderGuide(LESSONS[index], true);
+      index = (index + 1) % currentItems.length;
+      renderGuide(currentItems[index], true);
     };
     document.getElementById("speakBtn").onclick = () => {
       speakHindi(replyText.textContent);
@@ -1388,8 +1388,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "कुछ दिक्कत आई।");
-        renderGuide({ title: "आपका सवाल: " + clean, ...data }, true);
-        statusEl.textContent = "तैयार — फिर से सुनने के लिए 'आवाज़ में सुनें' दबाएँ।";
+      currentItems = Array.isArray(data.items) && data.items.length ? data.items : [data]; index = 0; renderGuide(currentItems[0], true);        statusEl.textContent = "तैयार — फिर से सुनने के लिए 'आवाज़ में सुनें' दबाएँ।";
       } catch (err) {
         statusEl.textContent = err.message;
       }
