@@ -72,9 +72,10 @@
   <div class="wrap">
     <h1>सरल उत्तर — आवाज़ से लैपटॉप सीखें</h1>
     <p class="sub">माइक दबाकर हिंदी में बोलें और लाल तीर या गोले से हर कदम देखें।</p>
+<img src="laptop.jpg" style="width:100%;border-radius:12px;">
 
     <div class="card">
-      <svg class="stage" viewBox="0 0 100 62" aria-label="लैपटॉप गाइड चित्र">
+      <svg class="stage" style="display:none  !important" viewBox="0 0 100 62" aria-label="लैपटॉप गाइड चित्र">
         <rect x="20" y="6" width="60" height="33" rx="2.5" fill="#1e293b" />
         <rect x="22" y="8" width="56" height="29" rx="1.2" fill="#dbeafe" />
         <rect x="22" y="33.5" width="56" height="3.5" fill="#1e3a8a" />
@@ -1348,7 +1349,7 @@
     function renderGuide(item, autoSpeak = false) {
       stepTitle.textContent = item.title || "AI गाइड";
       replyText.textContent = item.reply || "";
-      stepImg.src=item.img||"";stepImg.style.display=item.img?"block":"none";;document.querySelector(".stage").style.display=item.img?"none":"";
+      stepImg.src=item.img||"";stepImg.style.display=item.img?"block":"none";;document.querySelector(".stage").style.visibility=item.img?"none":"";
       const x = item.x;
       const y = item.y;
       const labelY = y > 22 ? y - 9 : y + 11;
@@ -1424,6 +1425,32 @@
     }
 
     renderGuide(LESSONS[0], false);
+const puranaRender = renderGuide;
+renderGuide = function(item, autoSpeak) {
+  puranaRender(item, autoSpeak);
+  document.getElementById("stepImg").style.display = "none";
+  document.querySelector(".stage").style.visibility = "";
+  const t = (item.title + " " + item.reply + " " + (item.label || "")).toLowerCase();
+  const jodi = [
+    ["wi-fi", "📶"], ["चार्जर", "🔌"], ["बैटरी", "🔋"],
+    ["प्रिंट", "🖨️"], ["youtube", "▶️"], ["whatsapp", "💬"],
+    ["ईमेल", "✉️"], ["gmail", "✉️"], ["फोटो", "📷"],
+    ["फोल्डर", "📁"], ["फाइल", "📁"], ["कीबोर्ड", "⌨️"],
+    ["आवाज़", "🔊"], ["chrome", "🌐"], ["इंटरनेट", "🌐"],
+    ["ट्रेन", "🚆"], ["मौसम", "🌦️"], ["भजन", "🎵"],
+    ["बैंक", "🏦"], ["otp", "🔐"], ["वीडियो कॉल", "📹"],
+    ["फॉर्म", "📝"], ["दवाई", "💊"], ["खबर", "📰"],
+    ["पंचांग", "📅"], ["पेन ड्राइव", "💾"], ["घड़ी", "⏰"],
+    ["बिल", "🧾"], ["टचपैड", "👆"], ["पावर", "⏻"]
+  ];
+  let nishan = "💻";
+  for (const [shabd, chinh] of jodi) {
+    if (t.includes(shabd)) { nishan = chinh; break; }
+  }
+  marker.innerHTML += '<circle cx="50" cy="24" r="11" fill="#ffffff" stroke="#93c5fd" stroke-width="0.8"></circle>' +
+    '<text x="50" y="29.5" text-anchor="middle" font-size="13">' + nishan + '</text>';
+};
+renderGuide(LESSONS[0], false);
   </script>
 </body>
 </html>
