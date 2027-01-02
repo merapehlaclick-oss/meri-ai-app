@@ -8,6 +8,7 @@ const SYSTEM_INSTRUCTION = `तुम एक धैर्यवान हिं�
 {"title":"छोटा शीर्षक","items":[{"title":"कदम का छोटा नाम","reply":"2 छोटे सरल हिंदी वाक्य","img":"laptop.jpg","shape":"circle","x":78,"y":42,"label":"छोटा नाम"}]}
 नियम:
 - items में सवाल के हिसाब से 3 से 6 कदम रखो, हर कदम अलग हो।
+- Laptop pehle se khula aur chalu hai. Dhakkan ya power button wala kadam tabhi do jab sawal usi ke baare me ho, warna seedha kaam ke pehle kadam se shuru karo.
 - हर कदम में title, reply, img, shape, x, y, label ज़रूर रखो।
 - shape केवल "circle" या "arrow" रखो। बटन दबाना हो तो circle, दिशा या जगह दिखानी हो तो arrow।
 - img केवल इनमें से चुनो: "laptop dhakan.jpg", "laptop.jpg", "step2.jpg", "step3.jpg", "step5.jpg", "step6.jpg", "wifi.jpg"
